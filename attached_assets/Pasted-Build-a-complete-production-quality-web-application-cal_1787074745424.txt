@@ -1,0 +1,292 @@
+Build a complete, production-quality web application called "SignalGuard AI".
+
+TAGLINE:
+"See the threat behind the message."
+
+PROJECT:
+SignalGuard AI is an NLP + Machine Learning application that analyzes a user's suspicious message and identifies whether it is malicious. If malicious, it classifies the likely threat category, shows probability/confidence, explains why it was flagged, and gives the user a simple safety recommendation.
+
+I have uploaded the actual dataset. IMPORTANT: Use ONLY this uploaded dataset. Do not create, fabricate, hardcode, or replace the training data. First inspect the dataset columns, labels, missing values, and class distribution.
+
+DATASET:
+The dataset contains message text and threat categories:
+- Phishing
+- Malware
+- Scareware
+- Baiting
+- Pretexting
+- Not Malicious
+
+ML REQUIREMENT:
+Use exactly ONE ML model:
+TF-IDF → Logistic Regression
+
+TF-IDF is feature extraction, NOT a second ML model.
+
+ML PIPELINE:
+Dataset
+→ text preprocessing
+→ train/test split
+→ TF-IDF Vectorizer
+→ Logistic Regression
+→ prediction + probabilities
+→ evaluation
+
+Calculate real:
+- Accuracy
+- Precision
+- Recall
+- F1-score
+- Confusion Matrix
+
+Never fabricate model accuracy or predictions.
+
+MAIN WEBSITE EXPERIENCE:
+
+1. LANDING PAGE
+Create a premium hero section:
+
+SIGNALGUARD AI
+"See the threat behind the message."
+
+Short description:
+"Analyze suspicious messages, understand the threat, and know what to do next."
+
+CTA:
+"Analyze a Message"
+
+Also show a subtle visual showing:
+Message → Analysis → Threat Detection
+
+2. MESSAGE ANALYZER
+This should be the main feature.
+
+Large message input box:
+"Paste a suspicious message here..."
+
+Include:
+- Analyze Message button
+- Clear button
+- Character count
+- Microphone/voice input button
+
+VOICE INPUT:
+Use browser speech recognition/Web Speech API where supported.
+User clicks microphone → speaks → speech becomes text inside the message box → user can edit it → Analyze.
+Show states such as:
+"Listening..."
+"Voice captured"
+
+Do not permanently store voice recordings.
+
+3. SAMPLE MESSAGES
+Add clickable examples such as:
+- Account verification
+- Fake prize/reward
+- Security warning
+- Legitimate delivery message
+
+Clicking one should insert it into the input box.
+
+4. ANALYSIS ANIMATION
+When Analyze is clicked, briefly show:
+"Reading message..."
+"Extracting language patterns..."
+"Generating security assessment..."
+
+Then show the result.
+
+5. MALICIOUS RESULT
+If malicious, FIRST show a clear warning:
+
+⚠️ POTENTIALLY MALICIOUS
+
+Then display:
+
+Threat Category:
+PHISHING
+
+Threat Probability:
+91.4%
+
+Use the actual probability returned by Logistic Regression. Do not hardcode it.
+
+Also show a probability breakdown for all six categories using a clean chart/bar visualization.
+
+6. WHY WAS IT FLAGGED?
+Show 3–5 understandable reasons based on the message/model features or clearly implemented rule-based indicators.
+
+Examples:
+- Urgent language
+- Account verification request
+- Prize/reward language
+- Request for sensitive information
+- Suspicious link
+- Fear/threat language
+
+Do not claim these explanations came from another AI model.
+
+7. SIMPLE EXPLANATION
+Add:
+
+"In simple words"
+
+Give a short 2–3 sentence explanation of what the message is trying to do and why it resembles that threat category.
+
+8. WHAT SHOULD I DO?
+For malicious messages show practical safety advice:
+- Don't click suspicious links
+- Don't share passwords, OTPs or banking information
+- Verify through the official app/website
+- Report/block/delete when appropriate
+
+9. NON-MALICIOUS RESULT
+Never say "100% safe."
+
+Instead show:
+
+✓ No Strong Malicious Pattern Detected
+
+Then:
+Category: NOT MALICIOUS
+Model confidence: XX%
+
+Include:
+"No model can guarantee that a message is safe. Always be careful with unexpected links, attachments and requests."
+
+10. THREAT CATEGORIES
+Create a section explaining:
+- Phishing
+- Malware
+- Scareware
+- Baiting
+- Pretexting
+- Not Malicious
+
+Give each a short definition and example.
+
+11. HOW TO USE
+Create a simple 4-step section:
+
+01 Paste or speak
+02 Analyze
+03 Understand the predicted category
+04 Follow the safety recommendation
+
+12. HOW THE ML WORKS
+Create a visually appealing technical section:
+
+Message
+↓
+Text Preprocessing
+↓
+TF-IDF
+↓
+Logistic Regression
+↓
+Threat Category
+
+Explain each step in beginner-friendly language.
+
+Clearly state:
+"One dataset + one ML classification model."
+
+13. ANALYSIS HISTORY
+Store previous analysis results locally in browser storage.
+
+Show:
+- Message preview
+- Category
+- Probability
+- Time
+- Malicious/not malicious status
+
+Add "Clear History".
+
+14. OPTIONAL ANALYTICS
+Show statistics based ONLY on actual analysis history:
+- Messages analyzed
+- Malicious detected
+- Most common category
+- Average threat probability
+
+Use clean charts.
+
+DESIGN REQUIREMENTS:
+
+IMPORTANT: DO NOT make a generic AI website.
+
+DO NOT use:
+- Dark navy hacker theme
+- Purple/blue neon gradients
+- Generic glowing AI cards
+- Excessive glassmorphism
+- Robot illustrations
+- Generic cybersecurity dashboard design
+
+Instead create a unique premium visual identity using:
+
+PRIMARY:
+Warm ivory / soft cream background
+
+ACCENTS:
+Deep forest green
+Muted coral/terracotta
+Warm amber
+Soft sage
+Charcoal text
+
+The website should feel like:
+"premium cybersecurity product + editorial design + modern software"
+
+Use:
+- Large elegant typography
+- Lots of whitespace
+- Thin borders
+- Subtle shadows
+- Clean rounded cards
+- Sophisticated icons
+- Subtle micro-interactions
+- Smooth animations
+
+Avoid excessive gradients and excessive rounded/glowing elements.
+
+The result should look like a real startup product, NOT a college project.
+
+BRANDING:
+SignalGuard AI
+Logo concept: simple combination of message bubble + shield/signal symbol.
+Do not use a generic robot logo.
+
+RESPONSIVE:
+Make everything work beautifully on desktop, tablet and mobile.
+
+ACCESSIBILITY:
+Good contrast, keyboard navigation, visible focus states, accessible labels and semantic HTML.
+
+TECH STACK:
+Python
+Pandas
+NumPy
+Scikit-learn
+TF-IDF
+Logistic Regression
+Streamlit OR a clean frontend/backend architecture suitable for the project.
+
+Keep ML training, preprocessing, prediction and UI code separated and organized.
+
+IMPORTANT:
+Do not add ChatGPT/Gemini/OpenAI APIs, LLMs, deep learning models, or additional classifiers. The actual prediction must come from the trained TF-IDF + Logistic Regression pipeline.
+
+Also generate a clean README explaining:
+- Project objective
+- Dataset
+- Features
+- ML pipeline
+- Model
+- Evaluation metrics
+- How to train
+- How to run
+- How the website works
+
+Build the COMPLETE WORKING APPLICATION, not just a static UI mockup.
