@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "SignalGuard AI"
+description = "A production-ready phishing message analyzer that trains a TF-IDF plus Logistic Regression classifier on the uploaded dataset, explains threat categories, and helps people respond safely."
+version = "1.0.0"
+id = "artifacts/signalguard-ai"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18593
+
+[services.development]
+run = "pnpm --filter @workspace/signalguard-ai run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/signalguard-ai", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/signalguard-ai/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18593"
+BASE_PATH = "/"

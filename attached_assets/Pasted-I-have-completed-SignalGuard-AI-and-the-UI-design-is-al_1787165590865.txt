@@ -1,0 +1,188 @@
+I have completed SignalGuard AI and the UI/design is already excellent. DO NOT redesign the website or change the visual identity.
+
+I need you to improve ONLY the ML accuracy and prediction explanation system.
+
+CURRENT PROBLEM:
+The model accuracy is around 65%, but an earlier version of this project achieved around 90%. Diagnose why the current model performs poorly before changing anything.
+
+STEP 1 — MODEL DIAGNOSTICS
+
+Inspect the actual uploaded dataset and report:
+- Total samples
+- Samples per category
+- Missing values
+- Duplicate messages
+- Class imbalance
+- Current train/test split
+- Current accuracy
+- Precision
+- Recall
+- F1-score
+- Confusion matrix
+
+Identify which categories the model is confusing.
+
+Do NOT fabricate any metrics.
+
+STEP 2 — IMPROVE THE EXISTING ONE-MODEL PIPELINE
+
+The project requirement is still ONE ML MODEL.
+
+Keep Logistic Regression as the only classifier.
+
+Improve the pipeline using:
+- Better text preprocessing
+- Stratified train/test split
+- TF-IDF word n-grams
+- TF-IDF character n-grams if useful
+- Appropriate max_features/min_df/max_df
+- Logistic Regression hyperparameter tuning
+- C value tuning
+- class_weight="balanced" if justified by the class distribution
+- Stratified cross-validation
+
+Compare the configurations and select the best VALIDATED configuration.
+
+Do not simply optimize the test set.
+
+Do not create fake training data.
+
+Do not hardcode predictions.
+
+Do not add another ML model.
+
+STEP 3 — IMPROVE THE EXPLANATION SYSTEM
+
+The current website only says something like:
+
+"Phishing"
+
+This is NOT sufficient.
+
+After prediction, show:
+
+⚠️ POTENTIALLY MALICIOUS
+
+Threat Category:
+PHISHING
+
+Model Confidence:
+XX%
+
+Then show:
+
+"WHY WAS THIS FLAGGED?"
+
+Generate 3–5 meaningful reasons based on actual message content and interpretable model/text signals.
+
+Examples:
+- Urgency language detected
+- Account verification request
+- Request for sensitive information
+- Suspicious link detected
+- Reward/prize language detected
+- Fear/threat language detected
+- Download/install request detected
+- Possible impersonation language detected
+
+Do not use another AI model to generate these explanations.
+
+Create a transparent rule/feature-based explanation layer around the Logistic Regression prediction.
+
+STEP 4 — CATEGORY-SPECIFIC EXPLANATIONS
+
+For PHISHING:
+Explain account verification, credentials, sensitive information, links and impersonation patterns.
+
+For BAITING:
+Explain rewards, prizes, free offers, gifts and incentives.
+
+For SCAREWARE:
+Explain fear, threats, account suspension, infection warnings and urgency.
+
+For MALWARE:
+Explain download/install/attachment/software-related signals.
+
+For PRETEXTING:
+Explain impersonation, fake identity, authority and fabricated scenarios.
+
+For NOT MALICIOUS:
+Show:
+"No strong malicious pattern detected."
+
+Never say "100% safe."
+
+STEP 5 — HIGHLIGHT SUSPICIOUS TEXT
+
+Display the original message with important suspicious phrases visually highlighted.
+
+For example:
+
+"Your account has been suspended.
+Verify your information immediately."
+
+Highlight:
+"account has been suspended"
+"Verify your information"
+"immediately"
+
+Then explain what each highlighted phrase indicates.
+
+STEP 6 — THREAT BREAKDOWN
+
+Add a visual section:
+
+Threat Breakdown
+
+Urgency             HIGH
+Information request DETECTED
+Suspicious link     DETECTED
+Reward language     NOT DETECTED
+Impersonation       DETECTED
+
+Only show signals actually detected in the message.
+
+STEP 7 — SIMPLE EXPLANATION
+
+Add:
+
+"In simple words"
+
+Give a short 2–3 sentence explanation that a normal user can understand.
+
+Example:
+
+"This message creates urgency around account verification and encourages you to take immediate action. These patterns are commonly associated with phishing attempts."
+
+STEP 8 — SAFETY RECOMMENDATION
+
+For malicious messages, show:
+
+- Don't click suspicious links
+- Don't provide passwords, OTPs or banking details
+- Verify through the official app/website
+- Report/block/delete if appropriate
+
+For uncertain predictions, show a caution message.
+
+STEP 9 — DO NOT CHANGE THE DESIGN
+
+The existing SignalGuard AI design is already approved and looks excellent.
+
+Do NOT:
+- Change the color palette
+- Redesign the homepage
+- Replace components unnecessarily
+- Turn it into a generic dashboard
+- Add dark hacker styling
+- Add another ML model
+- Add ChatGPT/Gemini/OpenAI APIs
+
+Only improve:
+1. ML pipeline
+2. Accuracy
+3. Evaluation
+4. Explainability
+5. Prediction result UI content
+
+Finally, show me the BEFORE vs AFTER model metrics so I can see whether the changes actually improved performance.

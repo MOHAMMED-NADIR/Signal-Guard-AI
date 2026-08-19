@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: signalguard
+    description: SignalGuard AI model and analysis operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,72 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /signalguard/model:
+    get:
+      operationId: getSignalGuardModel
+      tags: [signalguard]
+      summary: Get trained model metadata
+      description: Returns dataset facts, the trained pipeline description, and real holdout evaluation metrics.
+      responses:
+        "200":
+          description: Model metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelInfo"
+  /signalguard/samples:
+    get:
+      operationId: getSignalGuardSamples
+      tags: [signalguard]
+      summary: Get dataset-backed sample messages
+      description: Returns selected examples sourced from the uploaded dataset.
+      responses:
+        "200":
+          description: Sample messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SampleMessage"
+  /signalguard/categories:
+    get:
+      operationId: getSignalGuardCategories
+      tags: [signalguard]
+      summary: Get threat category definitions
+      responses:
+        "200":
+          description: Threat categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ThreatCategory"
+  /signalguard/analyze:
+    post:
+      operationId: analyzeSignalGuardMessage
+      tags: [signalguard]
+      summary: Analyze a suspicious message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeMessageInput"
+      responses:
+        "200":
+          description: Model prediction and explainable safety guidance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResult"
+        "400":
+          description: Invalid message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +101,171 @@ components:
           type: string
       required:
         - status
+    AnalyzeMessageInput:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          minLength: 3
+          maxLength: 10000
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    DatasetInfo:
+      type: object
+      properties:
+        filename:
+          type: string
+        sheet:
+          type: string
+        totalRows:
+          type: number
+        dataRows:
+          type: number
+        columns:
+          type: array
+          items:
+            type: string
+        labelDistribution:
+          type: object
+          additionalProperties:
+            type: number
+        malformedLabelRows:
+          type: number
+      required:
+        - filename
+        - sheet
+        - totalRows
+        - dataRows
+        - columns
+        - labelDistribution
+        - malformedLabelRows
+    EvaluationMetrics:
+      type: object
+      properties:
+        accuracy:
+          type: number
+        precision:
+          type: number
+        recall:
+          type: number
+        f1:
+          type: number
+        labels:
+          type: array
+          items:
+            type: string
+        confusionMatrix:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+      required:
+        - accuracy
+        - precision
+        - recall
+        - f1
+        - labels
+        - confusionMatrix
+    ModelInfo:
+      type: object
+      properties:
+        dataset:
+          $ref: "#/components/schemas/DatasetInfo"
+        pipeline:
+          type: array
+          items:
+            type: string
+        model:
+          type: string
+        trainRows:
+          type: number
+        testRows:
+          type: number
+        metrics:
+          $ref: "#/components/schemas/EvaluationMetrics"
+      required:
+        - dataset
+        - pipeline
+        - model
+        - trainRows
+        - testRows
+        - metrics
+    SampleMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        category:
+          type: string
+      required:
+        - id
+        - title
+        - message
+        - category
+    ThreatCategory:
+      type: object
+      properties:
+        name:
+          type: string
+        definition:
+          type: string
+        example:
+          type: string
+        tone:
+          type: string
+      required:
+        - name
+        - definition
+        - example
+        - tone
+    AnalysisResult:
+      type: object
+      properties:
+        message:
+          type: string
+        category:
+          type: string
+        probability:
+          type: number
+        probabilities:
+          type: object
+          additionalProperties:
+            type: number
+        reasons:
+          type: array
+          items:
+            type: string
+        explanation:
+          type: string
+        advice:
+          type: array
+          items:
+            type: string
+        malicious:
+          type: boolean
+        evaluatedAt:
+          type: string
+          format: date-time
+      required:
+        - message
+        - category
+        - probability
+        - probabilities
+        - reasons
+        - explanation
+        - advice
+        - malicious
+        - evaluatedAt
 
