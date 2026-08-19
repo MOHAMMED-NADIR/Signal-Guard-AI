@@ -7,6 +7,7 @@
  */
 import type { DatasetInfo } from './datasetInfo';
 import type { EvaluationMetrics } from './evaluationMetrics';
+import type { ValidationInfo } from './validationInfo';
 
 export interface ModelInfo {
   dataset: DatasetInfo;
@@ -15,4 +16,5 @@ export interface ModelInfo {
   trainRows: number;
   testRows: number;
   metrics: EvaluationMetrics;
+  validation: ValidationInfo;
 }

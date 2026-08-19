@@ -191,6 +191,8 @@ components:
           type: number
         metrics:
           $ref: "#/components/schemas/EvaluationMetrics"
+        validation:
+          $ref: "#/components/schemas/ValidationInfo"
       required:
         - dataset
         - pipeline
@@ -198,6 +200,35 @@ components:
         - trainRows
         - testRows
         - metrics
+        - validation
+    ValidationCandidate:
+      type: object
+      properties:
+        name:
+          type: string
+        macroF1:
+          type: number
+        accuracy:
+          type: number
+      required:
+        - name
+        - macroF1
+        - accuracy
+    ValidationInfo:
+      type: object
+      properties:
+        folds:
+          type: number
+        candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationCandidate"
+        selected:
+          type: string
+      required:
+        - folds
+        - candidates
+        - selected
     SampleMessage:
       type: object
       properties:
@@ -255,6 +286,21 @@ components:
             type: string
         malicious:
           type: boolean
+        warningLevel:
+          type: string
+          enum: [high, caution, low]
+        warningTitle:
+          type: string
+        simpleExplanation:
+          type: string
+        threatBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/ThreatSignal"
+        highlightedPhrases:
+          type: array
+          items:
+            type: string
         evaluatedAt:
           type: string
           format: date-time
@@ -267,5 +313,21 @@ components:
         - explanation
         - advice
         - malicious
+        - warningLevel
+        - warningTitle
+        - simpleExplanation
+        - threatBreakdown
+        - highlightedPhrases
         - evaluatedAt
+    ThreatSignal:
+      type: object
+      properties:
+        signal:
+          type: string
+        status:
+          type: string
+          enum: [DETECTED]
+      required:
+        - signal
+        - status
 

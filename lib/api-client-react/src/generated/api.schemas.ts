@@ -42,6 +42,18 @@ export interface EvaluationMetrics {
   confusionMatrix: number[][];
 }
 
+export interface ValidationCandidate {
+  name: string;
+  macroF1: number;
+  accuracy: number;
+}
+
+export interface ValidationInfo {
+  folds: number;
+  candidates: ValidationCandidate[];
+  selected: string;
+}
+
 export interface ModelInfo {
   dataset: DatasetInfo;
   pipeline: string[];
@@ -49,6 +61,7 @@ export interface ModelInfo {
   trainRows: number;
   testRows: number;
   metrics: EvaluationMetrics;
+  validation: ValidationInfo;
 }
 
 export interface SampleMessage {
@@ -67,6 +80,27 @@ export interface ThreatCategory {
 
 export type AnalysisResultProbabilities = {[key: string]: number};
 
+export type AnalysisResultWarningLevel = typeof AnalysisResultWarningLevel[keyof typeof AnalysisResultWarningLevel];
+
+
+export const AnalysisResultWarningLevel = {
+  high: 'high',
+  caution: 'caution',
+  low: 'low',
+} as const;
+
+export type ThreatSignalStatus = typeof ThreatSignalStatus[keyof typeof ThreatSignalStatus];
+
+
+export const ThreatSignalStatus = {
+  DETECTED: 'DETECTED',
+} as const;
+
+export interface ThreatSignal {
+  signal: string;
+  status: ThreatSignalStatus;
+}
+
 export interface AnalysisResult {
   message: string;
   category: string;
@@ -76,6 +110,11 @@ export interface AnalysisResult {
   explanation: string;
   advice: string[];
   malicious: boolean;
+  warningLevel: AnalysisResultWarningLevel;
+  warningTitle: string;
+  simpleExplanation: string;
+  threatBreakdown: ThreatSignal[];
+  highlightedPhrases: string[];
   evaluatedAt: string;
 }
 

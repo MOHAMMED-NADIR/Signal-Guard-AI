@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AnalysisResultProbabilities } from './analysisResultProbabilities';
+import type { AnalysisResultWarningLevel } from './analysisResultWarningLevel';
+import type { ThreatSignal } from './threatSignal';
 
 export interface AnalysisResult {
   message: string;
@@ -16,5 +18,10 @@ export interface AnalysisResult {
   explanation: string;
   advice: string[];
   malicious: boolean;
+  warningLevel: AnalysisResultWarningLevel;
+  warningTitle: string;
+  simpleExplanation: string;
+  threatBreakdown: ThreatSignal[];
+  highlightedPhrases: string[];
   evaluatedAt: Date;
 }

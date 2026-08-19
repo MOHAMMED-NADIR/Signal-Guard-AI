@@ -21,6 +21,11 @@ export interface SignalGuardAnalysis {
   explanation: string;
   advice: string[];
   malicious: boolean;
+  warningLevel: "high" | "caution" | "low";
+  warningTitle: string;
+  simpleExplanation: string;
+  threatBreakdown: Array<{ signal: string; status: "DETECTED" }>;
+  highlightedPhrases: string[];
   evaluatedAt: string;
 }
 
@@ -522,45 +527,115 @@ function calculateMetrics(
   };
 }
 
-function buildReasons(message: string, category: SignalGuardLabel): string[] {
-  const reasons: string[] = [];
-  const checks: Array<[RegExp, string]> = [
-    [/\b(urgent|immediately|act now|as soon as|within \d+)\b/i, "Urgent language pushes for a rushed decision"],
-    [/\b(verify|confirm|password|otp|one[- ]time|bank|account|login|code)\b/i, "It asks for account or sensitive information"],
-    [/\b(prize|reward|winner|won|free|gift|claim)\b/i, "It uses a reward or prize as an attention hook"],
-    [/(https?:\/\/|www\.|click|link|url|visit)\b/i, "It directs you toward a link or click-through action"],
-    [/\b(suspended|blocked|warning|security|penalty|arrest|legal|expire)\b/i, "Fear or consequences are used to create pressure"],
-    [/\b(download|install|attachment|attached|invoice|document|file)\b/i, "It references a download, attachment, or file"],
-  ];
-
-  for (const [pattern, reason] of checks) {
-    if (pattern.test(message)) {
-      reasons.push(reason);
-    }
+function makeStratifiedFolds(records: DatasetRecord[], foldCount: number): DatasetRecord[][] {
+  const folds = Array.from({ length: foldCount }, () => [] as DatasetRecord[]);
+  for (const label of SIGNALGUARD_LABELS) {
+    const group = seededShuffle(
+      records.filter((record) => record.label === label),
+      2048 + SIGNALGUARD_LABELS.indexOf(label),
+    );
+    group.forEach((record, index) => folds[index % foldCount]?.push(record));
   }
+  return folds;
+}
 
-  if (reasons.length < 3) {
+function selectConfiguration(records: DatasetRecord[]): {
+  config: VectorizerConfig;
+  folds: number;
+  candidates: Array<{ name: string; macroF1: number; accuracy: number }>;
+} {
+  const foldCount = 3;
+  const folds = makeStratifiedFolds(records, foldCount);
+  const candidates = MODEL_CONFIGS.map((config) => {
+    let macroF1 = 0;
+    let accuracy = 0;
+    for (let validationIndex = 0; validationIndex < foldCount; validationIndex += 1) {
+      const validation = folds[validationIndex] ?? [];
+      const training = folds
+        .filter((_, index) => index !== validationIndex)
+        .flat();
+      const candidateModel = new TfidfLogisticRegression(config);
+      candidateModel.fit(training);
+      const metrics = calculateMetrics(candidateModel, validation);
+      macroF1 += metrics.f1;
+      accuracy += metrics.accuracy;
+    }
+    return {
+      name: config.name,
+      macroF1: macroF1 / foldCount,
+      accuracy: accuracy / foldCount,
+    };
+  });
+  const selectedIndex = candidates.reduce((bestIndex, candidate, index) => {
+    const best = candidates[bestIndex];
+    if (candidate.macroF1 > best.macroF1 + 0.000001) return index;
+    if (Math.abs(candidate.macroF1 - best.macroF1) <= 0.000001 && candidate.accuracy > best.accuracy) return index;
+    return bestIndex;
+  }, 0);
+  return {
+    config: MODEL_CONFIGS[selectedIndex] ?? MODEL_CONFIGS[0],
+    folds: foldCount,
+    candidates: candidates.map((candidate) => ({
+      name: candidate.name,
+      macroF1: Number(candidate.macroF1.toFixed(4)),
+      accuracy: Number(candidate.accuracy.toFixed(4)),
+    })),
+  };
+}
+
+const SIGNAL_RULES: Array<{ key: string; pattern: RegExp; label: string; reason: string }> = [
+  { key: "urgency", pattern: /\b(urgent|immediately|act now|as soon as|within \d+|right away|today)\b/i, label: "Urgency language", reason: "Urgent language pushes for a rushed decision" },
+  { key: "information", pattern: /\b(verify|confirm|password|otp|one[- ]time|bank|account|login|code|credentials|details)\b/i, label: "Sensitive information request", reason: "It asks for account or sensitive information" },
+  { key: "reward", pattern: /\b(prize|reward|winner|won|free|gift|claim|bonus|offer)\b/i, label: "Reward or incentive language", reason: "It uses a reward or prize as an attention hook" },
+  { key: "link", pattern: /(https?:\/\/|www\.|click|link|url|visit)\b/i, label: "Link or click-through action", reason: "It directs you toward a link or click-through action" },
+  { key: "fear", pattern: /\b(suspended|blocked|warning|security|penalty|arrest|legal|expire|infected|virus|breach)\b/i, label: "Fear or consequence language", reason: "Fear or consequences are used to create pressure" },
+  { key: "payload", pattern: /\b(download|install|attachment|attached|invoice|document|file|software|app)\b/i, label: "Download or attachment request", reason: "It references a download, attachment, or file" },
+  { key: "impersonation", pattern: /\b(customer service|support team|bank|government|police|irs|tax|admin|security team|ceo|manager)\b/i, label: "Possible impersonation language", reason: "It invokes an authority or trusted identity" },
+];
+
+function detectSignals(message: string) {
+  return SIGNAL_RULES.filter((rule) => rule.pattern.test(message));
+}
+
+function buildReasons(message: string, category: SignalGuardLabel): string[] {
+  const signals = detectSignals(message);
+  const reasons: string[] = [];
+  const categorySignals: Record<SignalGuardLabel, string[]> = {
+    Phishing: ["information", "link", "impersonation", "urgency"],
+    Baiting: ["reward", "link", "urgency"],
+    Scareware: ["fear", "urgency", "information"],
+    Malware: ["payload", "link", "fear"],
+    Pretexting: ["impersonation", "information", "urgency"],
+    "NOT-Malicious General Class": [],
+  };
+  const preferred = categorySignals[category];
+  for (const key of [...preferred, ...signals.map((signal) => signal.key)]) {
+    const signal = signals.find((candidate) => candidate.key === key);
+    if (signal && !reasons.includes(signal.reason)) reasons.push(signal.reason);
+  }
+  if (reasons.length < 2 && category !== "NOT-Malicious General Class") {
     reasons.push(
-      `Its language resembles ${category.toLowerCase()} examples in the trained dataset`,
+      `The classifier found wording that overlaps with labeled ${category.toLowerCase()} examples`,
     );
   }
-  if (reasons.length < 3) {
-    reasons.push("The message combines wording patterns seen in labeled records");
+  if (reasons.length < 2) {
+    reasons.push("No strong malicious text signal was detected in the submitted message");
   }
 
   return reasons.slice(0, 5);
 }
 
-function buildExplanation(category: SignalGuardLabel, message: string): string {
+function buildExplanation(category: SignalGuardLabel, message: string, confidence: number): string {
   const firstSentence = message.trim().split(/[.!?]\s/)[0] ?? message;
   const lead = firstSentence.length > 120 ? `${firstSentence.slice(0, 117)}…` : firstSentence;
   if (category === "NOT-Malicious General Class") {
     return `This message does not strongly match the malicious patterns learned from the dataset. That is a signal to stay measured, not proof that the message is safe.`;
   }
-  return `The message begins with “${lead}”. Its wording overlaps with ${category.toLowerCase()} patterns in the trained dataset, so it deserves a pause before you respond or click.`;
+  const certainty = confidence < 0.6 ? "The prediction is uncertain, so treat it as a caution rather than a verdict." : "The result is a strong warning, but it is still a model judgment rather than proof.";
+  return `The message begins with “${lead}”. Its wording overlaps with ${category.toLowerCase()} patterns in the trained dataset. ${certainty}`;
 }
 
-function buildAdvice(category: SignalGuardLabel): string[] {
+function buildAdvice(category: SignalGuardLabel, confidence: number): string[] {
   if (category === "NOT-Malicious General Class") {
     return [
       "No model can guarantee that a message is safe.",
@@ -569,12 +644,26 @@ function buildAdvice(category: SignalGuardLabel): string[] {
     ];
   }
 
-  return [
+  const advice = [
     "Do not click suspicious links or open unexpected attachments.",
     "Do not share passwords, OTPs, banking information, or recovery codes.",
     "Verify the request through the official app or website you open yourself.",
     "Report, block, or delete the message when appropriate.",
   ];
+  if (confidence < 0.6) {
+    advice.unshift("The model is not highly certain; use the same caution if the message feels unexpected.");
+  }
+  return advice;
+}
+
+function buildSimpleExplanation(category: SignalGuardLabel, signals: ReturnType<typeof detectSignals>, confidence: number): string {
+  if (category === "NOT-Malicious General Class") {
+    return "No strong malicious pattern was detected in this message. That does not prove it is safe, so verify unexpected requests through a trusted channel.";
+  }
+  const names = signals.slice(0, 2).map((signal) => signal.label.toLowerCase());
+  const joined = names.length > 1 ? `${names[0]} and ${names[1]}` : names[0] ?? `${category.toLowerCase()} wording`;
+  const uncertainty = confidence < 0.6 ? " The model is not fully certain, so use caution." : "";
+  return `This message combines ${joined}, patterns often associated with ${category.toLowerCase()} attempts.${uncertainty}`;
 }
 
 function createSamples(records: DatasetRecord[]): SampleMessage[] {
@@ -634,7 +723,7 @@ function createCategories(records: DatasetRecord[]): ThreatCategory[] {
 
 class SignalGuardModel {
   private readonly records: DatasetRecord[];
-  private readonly model = new TfidfLogisticRegression();
+  private readonly model: TfidfLogisticRegression;
   private readonly info: ModelInfo;
   private readonly samples: SampleMessage[];
   private readonly categories: ThreatCategory[];
@@ -643,6 +732,8 @@ class SignalGuardModel {
     const dataset = readDataset();
     const split = stratifiedSplit(dataset.records);
     this.records = dataset.records;
+    const selection = selectConfiguration(split.train);
+    this.model = new TfidfLogisticRegression(selection.config);
     this.model.fit(split.train);
     const labelDistribution = Object.fromEntries(
       SIGNALGUARD_LABELS.map((label) => [
@@ -674,6 +765,11 @@ class SignalGuardModel {
       trainRows: split.train.length,
       testRows: split.test.length,
       metrics: calculateMetrics(this.model, split.test),
+      validation: {
+        folds: selection.folds,
+        candidates: selection.candidates,
+        selected: selection.config.name,
+      },
     };
     this.samples = createSamples(this.records);
     this.categories = createCategories(this.records);
@@ -694,15 +790,29 @@ class SignalGuardModel {
   public analyze(message: string): SignalGuardAnalysis {
     const prediction = this.model.predict(message);
     const malicious = prediction.label !== "NOT-Malicious General Class";
+    const signals = detectSignals(message);
+    const warningLevel = !malicious ? "low" : prediction.probability < 0.6 ? "caution" : "high";
     return {
       message,
       category: prediction.label,
       probability: prediction.probability,
       probabilities: prediction.probabilities,
       reasons: buildReasons(message, prediction.label),
-      explanation: buildExplanation(prediction.label, message),
-      advice: buildAdvice(prediction.label),
+      explanation: buildExplanation(prediction.label, message, prediction.probability),
+      advice: buildAdvice(prediction.label, prediction.probability),
       malicious,
+      warningLevel,
+      warningTitle: !malicious
+        ? "No strong malicious pattern detected"
+        : warningLevel === "caution"
+          ? "Caution: prediction is uncertain"
+          : "Potentially malicious",
+      simpleExplanation: buildSimpleExplanation(prediction.label, signals, prediction.probability),
+      threatBreakdown: signals.map((signal) => ({ signal: signal.label, status: "DETECTED" as const })),
+      highlightedPhrases: signals
+        .map((signal) => message.match(signal.pattern)?.[0])
+        .filter((phrase): phrase is string => Boolean(phrase))
+        .slice(0, 5),
       evaluatedAt: new Date().toISOString(),
     };
   }

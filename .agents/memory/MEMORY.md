@@ -1,0 +1,1 @@
+- [SignalGuard validation](signalguard-validation.md) — keep model selection validation-based and preserve uncertainty-aware warnings instead of treating every malicious label as equally certain.

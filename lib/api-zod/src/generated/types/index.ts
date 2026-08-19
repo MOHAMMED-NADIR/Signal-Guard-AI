@@ -8,6 +8,7 @@
 
 export * from './analysisResult';
 export * from './analysisResultProbabilities';
+export * from './analysisResultWarningLevel';
 export * from './analyzeMessageInput';
 export * from './datasetInfo';
 export * from './datasetInfoLabelDistribution';
@@ -17,3 +18,7 @@ export * from './healthStatus';
 export * from './modelInfo';
 export * from './sampleMessage';
 export * from './threatCategory';
+export * from './threatSignal';
+export * from './threatSignalStatus';
+export * from './validationCandidate';
+export * from './validationInfo';

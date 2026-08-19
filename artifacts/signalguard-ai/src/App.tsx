@@ -85,6 +85,19 @@ function displayCategory(category: string) {
   return category === 'NOT-Malicious General Class' ? 'Not malicious' : category;
 }
 
+function HighlightedMessage({ message, phrases }: { message: string; phrases: string[] }) {
+  if (!phrases.length) return <p className="whitespace-pre-wrap text-sm leading-6 opacity-80">{message}</p>;
+  const escaped = phrases.map((phrase) => phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const matcher = new RegExp(`(${escaped.join('|')})`, 'gi');
+  return (
+    <p className="whitespace-pre-wrap text-sm leading-6 opacity-80">
+      {message.split(matcher).map((part, index) => phrases.some((phrase) => phrase.toLowerCase() === part.toLowerCase())
+        ? <mark key={`${part}-${index}`} className="rounded bg-[hsl(var(--accent)/.7)] px-1 text-[hsl(var(--foreground))]">{part}</mark>
+        : part)}
+    </p>
+  );
+}
+
 function LogoMark({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3" data-testid="brand-signalgurad">
@@ -259,13 +272,14 @@ function AnalysisResultCard({ result, onReset }: { result: AnalysisResult; onRes
   return (
     <section className={`rise-in mt-8 overflow-hidden rounded-[20px] border shadow-[var(--shadow)] ${result.malicious ? 'result-danger' : 'result-safe'}`} aria-live="polite" data-testid="card-analysis-result">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-current/15 px-5 py-5 sm:px-7">
-        <div className="flex gap-4"><div className="flex size-11 shrink-0 items-center justify-center rounded-full border border-current/20 bg-[hsl(var(--card)/.55)]">{result.malicious ? <AlertTriangle size={21} /> : <ShieldCheck size={22} />}</div><div><p className="mono text-[10px] uppercase tracking-[.15em] opacity-70">{result.malicious ? 'Potentially malicious' : 'No Strong Malicious Pattern Detected'}</p><h2 className="mt-1 text-2xl font-bold tracking-[-.03em]">{result.malicious ? 'Pause before you act' : 'Keep your judgment switched on'}</h2><p className="mt-1 text-sm opacity-75">Category: {displayCategory(result.category)} · Model confidence: {percent(result.probability)}</p></div></div>
+        <div className="flex gap-4"><div className="flex size-11 shrink-0 items-center justify-center rounded-full border border-current/20 bg-[hsl(var(--card)/.55)]">{result.malicious ? <AlertTriangle size={21} /> : <ShieldCheck size={22} />}</div><div><p className="mono text-[10px] uppercase tracking-[.15em] opacity-70">{result.warningTitle}</p><h2 className="mt-1 text-2xl font-bold tracking-[-.03em]">{result.malicious ? 'Pause before you act' : 'Keep your judgment switched on'}</h2><p className="mt-1 text-sm opacity-75">Category: {displayCategory(result.category)} · Model confidence: {percent(result.probability)} · {result.warningLevel === 'high' ? 'High alert' : result.warningLevel === 'caution' ? 'Caution' : 'Low alert'}</p></div></div>
         <div className="flex gap-2"><button data-testid="button-copy-result" onClick={copyResult} className="flex items-center gap-1.5 rounded-lg border border-current/20 bg-[hsl(var(--card)/.45)] px-3 py-2 text-xs font-bold hover:bg-[hsl(var(--card)/.8)]">{copied ? <Check size={14} /> : <Clipboard size={14} />}{copied ? 'Copied' : 'Copy insight'}</button><button data-testid="button-reset-analysis" onClick={onReset} className="flex items-center gap-1.5 rounded-lg border border-current/20 bg-[hsl(var(--card)/.45)] px-3 py-2 text-xs font-bold hover:bg-[hsl(var(--card)/.8)]"><RotateCcw size={14} /> New check</button></div>
       </div>
-      <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.1fr_.9fr]">
-        <div><p className="mono mb-2 text-[10px] uppercase tracking-[.15em] opacity-65">Why the model thinks this</p><p className="text-[15px] leading-7 opacity-90">{result.explanation}</p><ul className="mt-5 space-y-3">{result.reasons.map((reason, index) => <li key={`${reason}-${index}`} className="flex gap-3 text-sm leading-6 opacity-85"><span className="mono mt-0.5 text-xs opacity-60">0{index + 1}</span><span>{reason}</span></li>)}</ul></div>
+       <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.1fr_.9fr]">
+         <div><p className="mono mb-2 text-[10px] uppercase tracking-[.15em] opacity-65">Why the model thinks this</p><p className="text-[15px] leading-7 opacity-90">{result.explanation}</p><ul className="mt-5 space-y-3">{result.reasons.map((reason, index) => <li key={`${reason}-${index}`} className="flex gap-3 text-sm leading-6 opacity-85"><span className="mono mt-0.5 text-xs opacity-60">0{index + 1}</span><span>{reason}</span></li>)}</ul><div className="mt-6 rounded-xl border border-current/15 bg-[hsl(var(--card)/.32)] p-4"><p className="mono mb-2 text-[10px] uppercase tracking-[.15em] opacity-65">In simple words</p><p className="text-sm leading-6">{result.simpleExplanation}</p></div></div>
         <div className="rounded-xl border border-current/15 bg-[hsl(var(--card)/.38)] p-5"><p className="mono mb-3 text-[10px] uppercase tracking-[.15em] opacity-65">What to do next</p><ul className="space-y-3">{result.advice.map((advice, index) => <li key={`${advice}-${index}`} className="flex gap-3 text-sm leading-6"><span className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-full bg-current/15"><Check size={10} /></span><span>{advice}</span></li>)}</ul><p className="mt-5 border-t border-current/15 pt-4 text-[11px] opacity-60">Evaluated {formatDate(result.evaluatedAt)}</p></div>
       </div>
+       <div className="border-t border-current/15 px-5 py-5 sm:px-7"><div className="grid gap-5 lg:grid-cols-[1.1fr_.9fr]"><div><p className="mono mb-3 text-[10px] uppercase tracking-[.15em] opacity-65">Suspicious text detected</p><HighlightedMessage message={result.message} phrases={result.highlightedPhrases} /></div>{result.threatBreakdown.length > 0 && <div><p className="mono mb-3 text-[10px] uppercase tracking-[.15em] opacity-65">Threat breakdown</p><ul className="space-y-2">{result.threatBreakdown.map((item) => <li key={item.signal} className="flex items-center justify-between gap-3 text-sm"><span>{item.signal}</span><span className="mono text-[10px] font-bold tracking-[.12em] text-current/70">{item.status}</span></li>)}</ul></div>}</div></div>
       <div className="border-t border-current/15 px-5 py-5 sm:px-7">
         <div className="mb-4 flex items-center justify-between gap-3">
           <p className="mono text-[10px] uppercase tracking-[.15em] opacity-65">Probability across all six categories</p>

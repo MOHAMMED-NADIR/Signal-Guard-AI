@@ -42,6 +42,15 @@ export const GetSignalGuardModelResponse = zod.object({
   "f1": zod.number(),
   "labels": zod.array(zod.string()),
   "confusionMatrix": zod.array(zod.array(zod.number()))
+}),
+  "validation": zod.object({
+  "folds": zod.number(),
+  "candidates": zod.array(zod.object({
+  "name": zod.string(),
+  "macroF1": zod.number(),
+  "accuracy": zod.number()
+})),
+  "selected": zod.string()
 })
 })
 
@@ -92,6 +101,14 @@ export const AnalyzeSignalGuardMessageResponse = zod.object({
   "explanation": zod.string(),
   "advice": zod.array(zod.string()),
   "malicious": zod.boolean(),
+  "warningLevel": zod.enum(['high', 'caution', 'low']),
+  "warningTitle": zod.string(),
+  "simpleExplanation": zod.string(),
+  "threatBreakdown": zod.array(zod.object({
+  "signal": zod.string(),
+  "status": zod.enum(['DETECTED'])
+})),
+  "highlightedPhrases": zod.array(zod.string()),
   "evaluatedAt": zod.coerce.date()
 })
 
